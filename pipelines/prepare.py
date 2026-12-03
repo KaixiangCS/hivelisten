@@ -31,7 +31,7 @@ def main():
     print("pictures saved |", pictures.shape)
 
     for hive in sorted(clips["hive"].unique()):
-        train, val, test = split_groups(clips, [hive], cfg)
+        train, _, _ = split_groups(clips, [hive], cfg)
         noisy = make_pictures(clips[train], cfg, noisy=True)
         np.save(out / f"noisy_{hive}.npy", noisy)
         print("noisy copies saved |", hive, noisy.shape)

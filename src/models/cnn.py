@@ -24,6 +24,11 @@ def build_cnn(pictures, seed, cfg):
                 metrics=["accuracy"])
     return cnn
 
+def combine(models):
+    inputs = keras.Input(shape=models[0].input_shape[1:])
+    outputs = layers.Average()([m(inputs) for m in models])
+    return keras.Model(inputs, outputs)
+
 
 if __name__ == "__main__":
     import numpy as np

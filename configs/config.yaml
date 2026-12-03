@@ -65,3 +65,7 @@ experiments:
     model: cnn
     mel_rows: 21
     noisy_copies: true
+
+# The model we ship: learn from Hive 3, keep Hive 1 untouched as the unseen hive
+train_hives: [Hive3]
+model_version: v1

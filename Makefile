@@ -1,0 +1,32 @@
+PY = .venv/bin/python
+
+.PHONY: setup data prepare experiments train test lint mlflow
+
+setup:
+	python3.11 -m venv .venv
+	$(PY) -m pip install -r requirements.txt
+
+data:
+	bash scripts/download_data.sh
+
+prepare:
+	$(PY) -m pipelines.prepare
+
+experiments:
+	$(PY) -m pipelines.experiments
+
+train:
+	$(PY) -m pipelines.train
+
+test:
+	$(PY) -m pytest
+
+lint:
+	$(PY) -m ruff check .
+
+mlflow:
+	$(PY) -m mlflow ui --backend-store-uri sqlite:///mlflow.db
+
+data:
+    bash scripts/download_data.sh
+    bash scripts/unpack_data.sh
