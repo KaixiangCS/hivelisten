@@ -69,3 +69,7 @@ experiments:
 # The model we ship: learn from Hive 3, keep Hive 1 untouched as the unseen hive
 train_hives: [Hive3]
 model_version: v1
+
+# Sound quality limits used by the app
+min_level_db: -70
+max_clipped_share: 0.01

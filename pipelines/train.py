@@ -9,7 +9,8 @@ from src.config import load_config
 from src.models.cnn import combine
 from src.models.train import load_data, score, train_models
 
-FEATURE_KEYS = ["sample_rate", "clip_seconds", "n_fft", "hop_length", "n_mels", "mel_rows", "threshold"]
+FEATURE_KEYS = ["sample_rate", "clip_seconds", "n_fft", "hop_length", "n_mels", "mel_rows", "threshold",
+                "min_level_db", "max_clipped_share"]
 
 def main():
     cfg = load_config()
