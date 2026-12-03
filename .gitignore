@@ -20,3 +20,6 @@ __pycache__/
 
 # Backup copies of the notebook
 backup/
+
+# Request log written by the app
+logs/

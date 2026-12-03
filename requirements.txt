@@ -18,3 +18,9 @@ ruff==0.17.6
 # Notebook
 jupyterlab==4.6.6
 matplotlib==3.11.2
+
+# Web service
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+httpx==0.29.0

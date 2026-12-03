@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 
-.PHONY: setup data prepare experiments train test lint mlflow
+.PHONY: setup data prepare experiments train test lint mlflow serve
 
 setup:
 	python3.11 -m venv .venv
@@ -27,3 +27,6 @@ mlflow:
 data:
 	bash scripts/download_data.sh
 	bash scripts/unpack_data.sh
+
+serve:
+	$(PY) -m uvicorn src.serving.app:app --port 8000
