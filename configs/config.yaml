@@ -31,3 +31,37 @@ threshold: 0.5
 # Data checks
 max_no_label_share: 0.02
 class_share_range: [0.4, 0.6]
+
+# The recipe we ship is experiment e4: mel_rows 21 (above) and noisy copies
+noisy_copies: true
+
+# Experiment tracking
+mlflow_uri: sqlite:///mlflow.db
+
+# The two directions: the hive we learn from. The other hive is the test.
+directions:
+  test_on_Hive3: [Hive1]
+  test_on_Hive1: [Hive3]
+
+# The experiments we compare. model is baseline or cnn.
+experiments:
+  e0_baseline:
+    model: baseline
+    mel_rows: 64
+    noisy_copies: false
+  e1_cnn:
+    model: cnn
+    mel_rows: 64
+    noisy_copies: false
+  e2_noisy_copies:
+    model: cnn
+    mel_rows: 64
+    noisy_copies: true
+  e3_low_pitches:
+    model: cnn
+    mel_rows: 35
+    noisy_copies: false
+  e4_lower_pitches_noisy_copies:
+    model: cnn
+    mel_rows: 21
+    noisy_copies: true
