@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 import shutil
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, UploadFile
 
+from src.monitoring.report import build_report
 from src.serving.predict import load_model, predict_file
 
 app = FastAPI(title="HiveListen")
@@ -49,3 +51,21 @@ def predict(file: UploadFile):
     result["latency_ms"] = round((time.time() - start) * 1000)
     write_log({**row, "status": "ok", **result})
     return result
+
+@app.get("/monitoring")
+def monitoring():
+    folder = Path(os.environ.get("MODEL_FOLDER", "models/v1"))
+    reference = json.loads((folder / "reference.json").read_text())
+    log = Path(os.environ.get("LOG_FILE", "logs/requests.jsonl"))
+    rows = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    labels = {}
+    labels_file = Path(os.environ.get("LABELS_FILE", "data/raw/state_labels.csv"))
+    if labels_file.exists():
+        with labels_file.open() as f:
+            labels = {row["sample_name"]: row["label"] for row in csv.DictReader(f)}
+    report = build_report(rows, reference, labels)
+    recent = [r for r in rows[-reference["limits"]["monitor_window"]:] if r["status"] == "ok"]
+    report["recent_level_db"] = [r["level_db"] for r in recent]
+    report["recent_score"] = [r["score"] for r in recent]
+    report["reference"] = reference
+    return report

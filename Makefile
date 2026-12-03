@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 
-.PHONY: setup data prepare experiments train test lint mlflow serve
+.PHONY: setup data prepare experiments train test lint mlflow serve ui reference
 
 setup:
 	python3.11 -m venv .venv
@@ -33,3 +33,12 @@ serve:
 
 ui:
 	$(PY) -m streamlit run src/serving/ui.py
+
+reference:
+	$(PY) -m pipelines.reference
+
+simulate:
+	$(PY) -m src.monitoring.simulate 0
+
+incident:
+	$(PY) -m src.monitoring.simulate 12
