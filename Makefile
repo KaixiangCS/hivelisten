@@ -30,3 +30,6 @@ data:
 
 serve:
 	$(PY) -m uvicorn src.serving.app:app --port 8000
+
+ui:
+	$(PY) -m streamlit run src/serving/ui.py

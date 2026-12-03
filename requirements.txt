@@ -24,3 +24,7 @@ fastapi==0.165.0
 uvicorn==0.55.0
 python-multipart==0.0.34
 httpx==0.29.0
+
+# Upload page
+streamlit==1.68.0
+requests==2.34.2
