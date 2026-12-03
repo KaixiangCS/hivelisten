@@ -1,0 +1,19 @@
+{
+  "recordings": 576,
+  "without_label": [
+    "Hive1 31_05_2018_NO_QueenBee____01_40_00",
+    "Hive1 31_05_2018_NO_QueenBee____08_20_00",
+    "Hive1 31_05_2018_NO_QueenBee____20_20_00"
+  ],
+  "checks": {
+    "all columns are there": true,
+    "sample rate, channels and seconds are whole numbers": true,
+    "no recording appears twice": true,
+    "labels are only active or missing queen": true,
+    "few recordings have no label": true,
+    "sample rate is not below ours": true,
+    "every recording is long enough for one clip": true,
+    "both labels are balanced in every hive": true
+  },
+  "passed": true
+}
