@@ -2,8 +2,6 @@
 /data/
 mlruns/
 mlflow.db
-/models/
-*.keras
 *.h5
 
 # Python
@@ -23,3 +21,4 @@ backup/
 
 # Request log written by the app
 logs/
+

@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 
-.PHONY: setup data prepare experiments train test lint mlflow serve ui reference
+.PHONY: setup data prepare experiments train test lint mlflow serve ui reference simulate incident docker
 
 setup:
 	python3.11 -m venv .venv
@@ -42,3 +42,6 @@ simulate:
 
 incident:
 	$(PY) -m src.monitoring.simulate 12
+
+docker:
+	docker compose up --build

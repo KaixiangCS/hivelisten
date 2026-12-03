@@ -1,0 +1,27 @@
+{
+  "version": "v1",
+  "trained_at": "2026-12-03T14:37:26",
+  "git_commit": "aa4e12d",
+  "train_hives": [
+    "Hive3"
+  ],
+  "val": {
+    "macro_f1": 1.0,
+    "recall": 1.0
+  },
+  "test": {
+    "macro_f1": 0.954,
+    "recall": 0.968
+  },
+  "settings": {
+    "sample_rate": 16000,
+    "clip_seconds": 60,
+    "n_fft": 1024,
+    "hop_length": 512,
+    "n_mels": 64,
+    "mel_rows": 21,
+    "threshold": 0.5,
+    "min_level_db": -70,
+    "max_clipped_share": 0.01
+  }
+}
