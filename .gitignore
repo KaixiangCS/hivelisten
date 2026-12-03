@@ -1,0 +1,22 @@
+# Data, models and run records stay on the computer. They are too large for Git.
+/data/
+mlruns/
+mlflow.db
+/models/
+*.keras
+*.h5
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and system files
+.env
+.DS_Store
+
+# Backup copies of the notebook
+backup/
