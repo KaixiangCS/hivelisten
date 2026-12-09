@@ -1,0 +1,71 @@
+# Where things are
+labels_file: data/raw/state_labels.csv
+audio_folder: data/audio
+processed_folder: data/processed
+model_folder: models
+
+# How a sound becomes a picture
+sample_rate: 16000
+clip_seconds: 60
+n_fft: 1024
+hop_length: 512
+n_mels: 64
+mel_rows: 21
+
+# How the clips are split
+val_start_hour: 19
+
+# Noisy copies
+gain_db: 6
+noise_db: [10, 30]
+noise_seed: 0
+
+# Training
+seeds: [0, 1, 2, 3, 4]
+epochs: 15
+batch_size: 32
+patience: 3
+learning_rate: 0.001
+threshold: 0.5
+
+# Data checks
+max_no_label_share: 0.02
+class_share_range: [0.4, 0.6]
+
+# The recipe we ship is experiment e4: mel_rows 21 (above) and noisy copies
+noisy_copies: true
+
+# Experiment tracking
+mlflow_uri: sqlite:///mlflow.db
+
+# The two directions: the hive we learn from. The other hive is the test.
+directions:
+  test_on_Hive3: [Hive1]
+  test_on_Hive1: [Hive3]
+
+# The experiments we compare. model is baseline or cnn.
+experiments:
+  e0_baseline:
+    model: baseline
+    mel_rows: 64
+    noisy_copies: false
+  e1_cnn:
+    model: cnn
+    mel_rows: 64
+    noisy_copies: false
+  e2_noisy_copies:
+    model: cnn
+    mel_rows: 64
+    noisy_copies: true
+  e3_low_pitches:
+    model: cnn
+    mel_rows: 35
+    noisy_copies: false
+  e4_lower_pitches_noisy_copies:
+    model: cnn
+    mel_rows: 21
+    noisy_copies: true
+
+# The model we ship: learn from Hive 3, keep Hive 1 untouched as the unseen hive
+train_hives: [Hive3]
+model_version: v1
