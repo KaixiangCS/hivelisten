@@ -7,7 +7,7 @@ from src.config import load_config
 from src.models.train import load_data
 from src.serving.predict import load_model
 
-LIMIT_KEYS = ["monitor_window", "uncertain_band", "max_rejected_share", "max_flagged_share", "max_latency_p95_ms",
+LIMIT_KEYS = ["monitor_window", "uncertain_band", "max_rejected_share", "max_error_share", "max_flagged_share", "max_latency_p95_ms",
               "max_level_shift_db", "max_uncertain_share", "min_recall"]
 
 

@@ -78,6 +78,7 @@ max_clipped_share: 0.01
 monitor_window: 40
 uncertain_band: [0.3, 0.7]
 max_rejected_share: 0.1
+max_error_share: 0.05
 max_flagged_share: 0.1
 max_latency_p95_ms: 2000
 max_level_shift_db: 6

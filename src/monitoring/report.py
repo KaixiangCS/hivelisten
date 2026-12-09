@@ -5,6 +5,8 @@ import numpy as np
 RULES = [
     ("rejected_share", "max_rejected_share",
      "Many files are refused. Check what is being uploaded and the recorder's file format."),
+    ("error_share", "max_error_share",
+     "Many requests failed. Check model availability, server logs, and deployment health."),
     ("flagged_share", "max_flagged_share",
      "Many recordings are silent or clipped. Check the microphone and ask for new recordings."),
     ("latency_p95_ms", "max_latency_p95_ms",
@@ -22,7 +24,8 @@ def build_report(rows, reference, labels=None):
     ok = [r for r in rows if r["status"] == "ok"]
     report = {"requests": len(rows), "answered": len(ok), "alerts": []}
     if rows:
-        report["rejected_share"] = round(1 - len(ok) / len(rows), 3)
+        report["rejected_share"] = round(sum(r["status"] == "rejected" for r in rows) / len(rows), 3)
+        report["error_share"] = round(sum(r["status"] == "error" for r in rows) / len(rows), 3)
     if ok:
         scores = np.array([r["score"] for r in ok])
         low, high = limits["uncertain_band"]

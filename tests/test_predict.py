@@ -98,3 +98,16 @@ def test_monitoring_gives_a_report(client, model_folder, tmp_path):
     assert report["requests"] == 2
     assert report["rejected_share"] == 0.5
     assert "rejected_share" in [alert["signal"] for alert in report["alerts"]]
+
+def test_empty_upload_is_rejected(client, tmp_path):
+    response = client.post("/predict", files={"file": ("empty.wav", b"", "audio/wav")})
+    assert response.status_code == 422
+    assert "empty" in response.json()["detail"]
+    assert last_log_row(tmp_path)["status"] == "rejected"
+
+
+def test_oversized_upload_is_rejected(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(serving, "MAX_UPLOAD_BYTES", 8)
+    response = client.post("/predict", files={"file": ("large.wav", b"123456789", "audio/wav")})
+    assert response.status_code == 413
+    assert last_log_row(tmp_path)["status"] == "rejected"

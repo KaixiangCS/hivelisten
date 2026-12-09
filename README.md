@@ -21,9 +21,24 @@ A beekeeper checks for the queen by opening the hive. That takes time and distur
 
 ## 2. Architecture
 
-![Architecture: training and experiments on the left, an uploaded clip on the right](reports/figures/flow_detail.png)
+```mermaid
+flowchart LR
+    A[NU-Hive audio and labels] --> B[Schema and domain validation]
+    B --> C[Mono 16 kHz audio, 60-second clips, log-Mel features]
+    C --> D[Hive and recording-aware split]
+    D --> E[Baseline and CNN experiments]
+    E --> F[MLflow metrics and parameters]
+    F --> G[Versioned model, metadata, and reference limits]
+    H[Beekeeper upload] --> I[Streamlit UI]
+    I --> J[FastAPI: health, input checks, prediction]
+    G --> J
+    J --> K[Request log: metadata only]
+    K --> L[Monitoring metrics and alerts]
+    M[Inspection labels when available] --> L
+    N[GitHub Actions: tests and lint] -. quality checks .-> E
+```
 
-The left side is training. The recordings are cut into 60 second clips, turned into pictures, and used for the experiments E0 to E5. The winner, E4, is trained on Hive 3 and saved. The right side is the app. An uploaded clip is checked, turned into a picture by the same code as in training, and sent to the saved model through `/predict`. Every request is logged, and `/monitoring` turns the log into a report with alerts.
+Recordings are cut into 60 second clips, transformed with the same code used in serving, and used for the baseline and CNN experiments. The selected E4 recipe is packaged with its metadata. Uploaded clips are checked and scored by `/predict`; request metadata is logged, and `/monitoring` reports operational signals and alerts.
 
 Training runs offline from the command line. Serving is two containers: a FastAPI backend and a Streamlit upload page. The same file, `src/features/pictures.py`, turns sound into pictures for training and for serving, so the two cannot drift apart. GitHub Actions runs the style check and the tests on every push.
 
@@ -65,7 +80,7 @@ About 6 minutes. It lists the recordings, runs the data checks, cuts 60 second c
 - **Data checks.** Eight checks run before anything else: the expected columns and number types, no duplicate recordings, only the two known labels, at most 2% unlabeled, sample rate not below ours, every recording long enough for one clip, and both labels between 40% and 60% in every hive. The result is saved in `reports/data_validation.json`. If a check fails, the pipeline stops.
 - **Clips.** Each recording is cut into whole 60 second clips. The leftover is dropped. This gives 5,134 clips.
 - **Pictures.** Each clip becomes a log-Mel picture of 64 rows by 1,876 columns (`n_fft` 1024, `hop_length` 512).
-- **Split and leakage.** The split is by hive. Train is one hive before 19:00, validation is the same hive from 19:00, and the test set is the other hive. All clips of one recording stay in one group, and a test enforces this. Hive names and file names are never model inputs.
+- **Split and leakage.** The split is grouped by hive and recording. Training uses one hive’s earlier recordings, validation uses later recordings from that hive, and cross-hive evaluation uses the other hive. All clips from one source recording stay together; a test enforces this. Hive names and file names are never model inputs. Because the dataset has only two hives, this cross-hive evaluation is limited and cannot establish generalization to new apiaries.
 
 Every setting is in `configs/config.yaml`. No number is typed in the code.
 
@@ -73,20 +88,23 @@ Every setting is in `configs/config.yaml`. No number is typed in the code.
 
 ```
 make experiments
+make export-experiments
 make mlflow
 ```
 
-The first command runs the five experiments in both directions and records the settings, the scores and the settings file in MLflow. It takes about 2 hours on a laptop CPU. The second opens the MLflow page on port 5000.
+`make experiments` runs the five experiments in both directions and records settings, metrics, dataset-label checksum, Git revision/dirty state, and the settings and data-validation files in MLflow. It takes about 2 hours on a laptop CPU. `make export-experiments` creates `reports/mlflow_runs.csv` with the actual run IDs, parameters, metrics, and artifact locations, and copies each run's small configuration/validation artifacts under `reports/mlflow_run_artifacts/`. `make mlflow` opens the local MLflow page on port 5000.
+
+The MLflow database is local and excluded by `.gitignore`; commit the CSV and exported artifacts instead. The exporter refuses to create an empty or fabricated record if no runs exist. The table below is a results summary, not a substitute for the run records.
 
 Each CNN experiment trains 5 models with 5 random starts and averages their answers. Scores are macro-F1 on the hive the model did not learn from.
 
-| Experiment | What changes | Test on Hive 3 | Test on Hive 1 |
-|---|---|---|---|
-| E0 baseline | MFCC summary and logistic regression | 0.627 | 0.376 |
-| E1 CNN | Small CNN on the full picture | 0.524 | 0.386 |
-| E2 noisy copies | E1 plus copies with volume change and hiss | 0.595 | 0.415 |
-| E3 low pitches | E1 on the lowest 35 rows (below about 2,000 Hz) | 0.689 | 0.473 |
-| E4 lower pitches, noisy copies | Lowest 21 rows (below about 1,000 Hz) plus noisy copies | 0.881 | 0.954 |
+| Experiment | What changes | Cross-hive macro-F1 (Hive 3 / Hive 1) |
+|---|---|---|
+| E0 baseline | MFCC summary and logistic regression | 0.627 / 0.376 |
+| E1 CNN | Small CNN on the full picture | 0.524 / 0.386 |
+| E2 noisy copies | E1 plus copies with volume change and hiss | 0.595 / 0.415 |
+| E3 low pitches | E1 on the lowest 35 rows (below about 2,000 Hz) | 0.689 / 0.473 |
+| E4 lower pitches, noisy copies | Lowest 21 rows (below about 1,000 Hz) plus noisy copies | 0.881 / 0.954 |
 
 What we learned:
 
@@ -95,7 +113,7 @@ What we learned:
 - The two hives differ in loudness and in the high pitches. Removing the pitches above about 1,000 Hz and training with noisy copies made the model carry over.
 - A smaller CNN with batch normalisation (E5, in the notebook only) scored 0.885 and 0.866 and was not steadier, so it was not chosen.
 
-**The shipped model** is the E4 recipe, trained on Hive 3. Hive 1 is kept completely untouched and plays the role of a new hive in the field.
+**The shipped model** is the E4 recipe, trained on Hive 3. The cross-hive results informed experiment design and model selection, so they are exploratory estimates rather than a final untouched test. A third independent hive is needed for a stronger generalization claim.
 
 ```
 make train
@@ -104,7 +122,7 @@ make reference
 
 `make train` takes about 5 minutes. It saves `models/v1/model.keras`, which holds the 5 CNNs combined into one model, and `models/v1/model_info.json` with the version, the git commit, the scores and the picture settings. `make reference` saves what normal input looks like, and the alert limits, in `models/v1/reference.json`.
 
-On the unseen Hive 1 the shipped model has a macro-F1 of 0.954 and a recall of 0.968. The other direction gave 0.881, so a new hive should be expected around that range, not at 0.954.
+On Hive 1, the shipped model has a macro-F1 of 0.954 and recall of 0.968; the reverse direction gave macro-F1 0.881. Because the results influenced selection, these numbers should not be presented as unbiased estimates of performance on a future hive.
 
 The pipeline gives exactly the same numbers as the exploration notebook, for all five experiments in both directions.
 
@@ -167,6 +185,7 @@ There are two levels.
 | Signal | About | Alert when | What to do |
 |---|---|---|---|
 | Refused files | Input | over 10% | Check what is uploaded and the recorder's file format |
+| Server errors | Service | over 5% | Check model availability, server logs, and deployment health |
 | Silent or clipped | Input | over 10% | Check the microphone, ask for new recordings |
 | Loudness against the training hive | Input | more than 6 dB away | Check the recorder gain, do not trust the answers until fixed |
 | Slow answers (95th percentile) | Service | over 2,000 ms | Check the load on the server |
@@ -174,7 +193,7 @@ There are two levels.
 | Uncertain scores (0.3 to 0.7) | Model | over 20% | Compare with inspections, plan a retrain |
 | Recall, once true labels arrive | Model | under 0.85 | Roll back or retrain |
 
-The 6 dB limit matches the training: the noisy copies covered volume changes of up to 6 dB.
+The 6 dB limit matches the training: the noisy copies covered volume changes of up to 6 dB. The 5% server-error limit is an initial operational threshold to be reviewed against observed service behavior.
 
 **When labels are late.** In real use the truth only arrives when the beekeeper opens the hive. Until then, loudness, uncertain scores and the share of "queen absent" answers can still be watched. Recall is added when labels arrive.
 
@@ -204,7 +223,7 @@ make test
 make lint
 ```
 
-33 tests. They use made-up sound and a tiny model, so they need no dataset. They cover the data checks, the clip cutting and the leakage rule, the picture code, the CNN and the combined model, the predict function with its invalid inputs, the web service, the upload page, the monitoring report, and one end-to-end test that runs the real pipeline from audio files to a saved model.
+44 tests. They use made-up sound and small test models, so they need no dataset. They cover the data checks, clip cutting and the leakage rule, picture code, CNN and combined model, prediction and invalid-input handling, the web service, upload page, monitoring report, and an end-to-end test from audio files to a saved model.
 
 `.github/workflows/ci.yml` runs `make lint` (ruff) and `make test` (pytest) on every push.
 
@@ -226,10 +245,20 @@ make lint
 
 The project report discusses these in detail.
 
-## 13. Credits
+## 13. Contributions and credits
+
+**Kaixiang Zhang.** Built the initial repository and implemented the data download and preparation, model training and experiments, model artifact, and initial service/monitoring system.
+
+**Xinrui Du.** Added serving reliability improvements: bounded chunked upload handling, clear HTTP error responses, resilient UI handling, readiness checks in Docker Compose, service-error monitoring, targeted tests, and the operations report.
+
+**Shared work.** The team reviewed the final system, project decisions, limitations, and demonstration materials. Confirm and update this statement together before submission if the division of work changed.
 
 **Dataset.** Ines Nolasco, Alessandro Terenzi, Stefania Cecchi, Simone Orcioni, Helen L. Bear and Emmanouil Benetos. "Audio-Based identification of Beehive states: The dataset". Zenodo, 2019. DOI 10.5281/zenodo.2667806. Licence CC BY 4.0.
 
-**AI assistance.** An AI assistant (Claude) was used to help me pop up idea when trying to optimize the model to perform better than the baseline. It also helped to make the tests, some debuggings and refine the code style and review my code since my code cant pass the linter.
+**AI assistance.** Claude assisted with model-optimization ideas, test drafting, debugging, and code-style review. OpenAI Codex assisted with reviewing and implementing the service-reliability changes and related tests. Team members reviewed the resulting code and remain responsible for its correctness and the reported results.
 
 **Libraries.** TensorFlow and Keras, librosa, scikit-learn, MLflow, FastAPI, Streamlit, pytest and ruff.
+
+## 14. Operations report
+
+See [the project report](reports/PROJECT_REPORT.md) for the end-to-end project summary, design decisions, operations changes, validation evidence, and limitations. The 200 MiB application limit is enforced after multipart parsing; production ingress should also cap request-body size. JSONL logging uses an in-process lock, so multi-worker deployments need shared logging or a separate log service.

@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 
-.PHONY: setup data prepare experiments train test lint mlflow serve ui reference simulate incident docker
+.PHONY: setup data prepare experiments export-experiments train test lint mlflow serve ui reference simulate incident docker
 
 setup:
 	python3.11 -m venv .venv
@@ -11,6 +11,9 @@ prepare:
 
 experiments:
 	$(PY) -m pipelines.experiments
+
+export-experiments:
+	$(PY) -m scripts.export_mlflow
 
 train:
 	$(PY) -m pipelines.train
