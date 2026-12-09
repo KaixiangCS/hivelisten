@@ -47,6 +47,8 @@ Training runs offline from the command line. Serving is two containers: a FastAP
 Needs Python 3.11 and `make`. Docker is only needed for section 8.
 
 ```
+git clone https://github.com/KaixiangCS/hivelisten.git
+cd hivelisten
 make setup
 ```
 
@@ -223,7 +225,7 @@ make test
 make lint
 ```
 
-44 tests. They use made-up sound and small test models, so they need no dataset. They cover the data checks, clip cutting and the leakage rule, picture code, CNN and combined model, prediction and invalid-input handling, the web service, upload page, monitoring report, and an end-to-end test from audio files to a saved model.
+45 tests. They use made-up sound and small test models, so they need no dataset. They cover the data checks, clip cutting and the leakage rule, picture code, CNN and combined model, prediction and invalid-input handling, the web service, upload page, monitoring report, and an end-to-end test from audio files to a saved model.
 
 `.github/workflows/ci.yml` runs `make lint` (ruff) and `make test` (pytest) on every push.
 
@@ -251,7 +253,7 @@ The project report discusses these in detail.
 
 **Xinrui Du.** Added serving reliability improvements: bounded chunked upload handling, clear HTTP error responses, resilient UI handling, readiness checks in Docker Compose, service-error monitoring, targeted tests, and the operations report.
 
-**Shared work.** The team reviewed the final system, project decisions, limitations, and demonstration materials. Confirm and update this statement together before submission if the division of work changed.
+**Shared work.** The team reviewed the final system, project decisions, limitations, and demonstration materials.
 
 **Dataset.** Ines Nolasco, Alessandro Terenzi, Stefania Cecchi, Simone Orcioni, Helen L. Bear and Emmanouil Benetos. "Audio-Based identification of Beehive states: The dataset". Zenodo, 2019. DOI 10.5281/zenodo.2667806. Licence CC BY 4.0.
 
@@ -261,4 +263,4 @@ The project report discusses these in detail.
 
 ## 14. Operations report
 
-See [the project report](reports/PROJECT_REPORT.md) for the end-to-end project summary, design decisions, operations changes, validation evidence, and limitations. The 200 MiB application limit is enforced after multipart parsing; production ingress should also cap request-body size. JSONL logging uses an in-process lock, so multi-worker deployments need shared logging or a separate log service.
+See [the project report](reports/HiveListen_Final_Report.pdf) for the end-to-end project summary, design decisions, operations changes, validation evidence, and limitations. The 200 MiB application limit is enforced after multipart parsing; production ingress should also cap request-body size. JSONL logging uses an in-process lock, so multi-worker deployments need shared logging or a separate log service.
