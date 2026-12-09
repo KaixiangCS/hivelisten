@@ -113,5 +113,6 @@
       "max_uncertain_share": 0.2,
       "min_recall": 0.85
     }
-  }
+  },
+  "error_share": 0.0
 }

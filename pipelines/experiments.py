@@ -1,4 +1,7 @@
+import hashlib
+import subprocess
 import sys
+from pathlib import Path
 
 import mlflow
 import numpy as np
@@ -29,16 +32,33 @@ def main(names):
     cfg = load_config()
     mlflow.set_tracking_uri(cfg["mlflow_uri"])
     mlflow.set_experiment("hivelisten")
+    labels_path = Path(cfg["labels_file"])
+    labels_sha256 = hashlib.sha256(labels_path.read_bytes()).hexdigest() if labels_path.exists() else "unavailable"
+    try:
+        git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        git_dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
+    except (OSError, subprocess.CalledProcessError):
+        git_commit, git_dirty = "unavailable", "unavailable"
     for name in names or cfg["experiments"]:
         recipe = cfg["experiments"][name]
-        with mlflow.start_run(run_name=name):
+        with mlflow.start_run(run_name=name) as run:
             mlflow.log_params(recipe)
             mlflow.log_params({k: cfg[k] for k in ["seeds", "epochs", "batch_size", "patience", "learning_rate"]})
+            mlflow.set_tags({
+                "dataset": "NU-Hive",
+                "dataset_record": "Zenodo 2667806",
+                "labels_sha256": labels_sha256,
+                "git_commit": git_commit,
+                "git_dirty": str(git_dirty).lower(),
+            })
             mlflow.log_artifact("configs/config.yaml")
+            if Path("reports/data_validation.json").exists():
+                mlflow.log_artifact("reports/data_validation.json")
             for direction, train_hives in cfg["directions"].items():
                 result = run_direction(cfg, recipe, train_hives)
                 mlflow.log_metrics({direction + "_" + k: v for k, v in result.items()})
                 print(name, "|", direction, "|", result)
+        print(f"MLflow run: {name} | run_id={run.info.run_id} | git_commit={git_commit} | git_dirty={git_dirty}")
 
 
 if __name__ == "__main__":

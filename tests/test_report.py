@@ -3,6 +3,7 @@ from src.monitoring.report import build_report
 REFERENCE = {
     "level_db_mean": -30.0,
     "limits": {"monitor_window": 40, "uncertain_band": [0.3, 0.7], "max_rejected_share": 0.1,
+               "max_error_share": 0.05,
                "max_flagged_share": 0.1, "max_latency_p95_ms": 2000, "max_level_shift_db": 6,
                "max_uncertain_share": 0.2, "min_recall": 0.85},
 }
@@ -46,3 +47,18 @@ def test_labels_give_recall_and_its_alert():
     report = build_report(rows, REFERENCE, labels)
     assert report["recall"] == 0.5
     assert "recall" in signals(report)
+
+def test_service_errors_are_distinct_from_rejected_uploads():
+    rows = [ok_row(0.05), {'status': 'error'}, {'status': 'rejected'}]
+    report = build_report(rows, REFERENCE)
+    assert report['error_share'] == 0.333
+    assert report['rejected_share'] == 0.333
+
+
+def test_high_service_error_share_raises_an_actionable_alert():
+    rows = [ok_row(0.05)] * 18 + [{'status': 'error'}] * 2
+    report = build_report(rows, REFERENCE)
+    alert = next(item for item in report['alerts'] if item['signal'] == 'error_share')
+    assert alert['value'] == 0.1
+    assert alert['limit'] == 0.05
+    assert 'server logs' in alert['action']

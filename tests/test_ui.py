@@ -6,6 +6,9 @@ UI = str(Path(__file__).parent.parent / "src/serving/ui.py")
 
 
 class FakeHealth:
+    def raise_for_status(self):
+        pass
+
     def json(self):
         return {"status": "ok", "model_version": "test"}
 
